@@ -17,6 +17,14 @@
   const mangroveCountEl = document.getElementById("mangroveCount");
   const protectionPctEl = document.getElementById("protectionPct");
   const timerDisplayEl = document.getElementById("timerDisplay");
+  const scoreDisplayEl = document.getElementById("scoreDisplay");
+  const multiplierDisplayEl = document.getElementById("multiplierDisplay");
+  const resultsModal = document.getElementById("resultsModal");
+  const resultsTitle = document.getElementById("resultsTitle");
+  const resultsSummary = document.getElementById("resultsSummary");
+  const starsContainer = document.getElementById("starsContainer");
+  const replayBtn = document.getElementById("replayBtn");
+  const nextLevelBtn = document.getElementById("nextLevelBtn");
   const saplingBtn = document.getElementById("saplingBtn");
   const saplingCountEl = document.getElementById("saplingCount");
   const hudHintEl = document.getElementById("hudHint");
@@ -44,6 +52,8 @@
   let waveSpawnTimer = 0;
   let countdownSeconds = 45;
   let gameEnded = false;
+  let score = 0;
+  let multiplier = 1;
 
   // Three coastal houses with individual health
   const houses = [
@@ -97,6 +107,8 @@
     mangroveCountEl.textContent = planted;
     protectionPctEl.textContent = `${pct}%`;
     saplingCountEl.textContent = saplingInventory;
+    scoreDisplayEl.textContent = score;
+    multiplierDisplayEl.textContent = `${multiplier}x`;
     saplingBtn.classList.toggle("empty", saplingInventory <= 0);
     saplingBtn.classList.toggle("selected", saplingSelected && saplingInventory > 0);
     plantActionBtn.disabled = saplingInventory <= 0;
@@ -168,16 +180,84 @@
     }
   });
 
-  continueBtn.addEventListener("click", () => {
+  function showResultsScreen() {
+    const aliveHouses = houses.filter((h) => h.health > 0).length;
+    const avgHealth = houses.reduce((sum, h) => sum + h.health, 0) / (houses.length * 100);
+
+    let earnedStars = 0;
+    if (aliveHouses > 0) {
+      if (avgHealth >= 0.8 && aliveHouses === houses.length) earnedStars = 3;
+      else if (avgHealth >= 0.45) earnedStars = 2;
+      else earnedStars = 1;
+    }
+
+    resultsTitle.textContent = earnedStars > 0 ? "Coastline Protected!" : "Village Flooded!";
+    resultsSummary.textContent = `Final Score: ${score} • Houses Saved: ${aliveHouses}/${houses.length}`;
+
+    const starEls = starsContainer.querySelectorAll(".star-svg");
+    starEls.forEach((el) => el.classList.remove("earned"));
+
+    resultsModal.classList.remove("hidden");
+    if (earnedStars > 0) {
+      window.tropicalAudio.playVictoryMusic();
+    }
+
+    starEls.forEach((el, idx) => {
+      if (idx < earnedStars) {
+        setTimeout(() => {
+          el.classList.add("earned");
+        }, 200 + idx * 240);
+      }
+    });
+  }
+
+  function resetLevel1() {
+    countdownSeconds = 45;
+    gameEnded = false;
+    score = 0;
+    multiplier = 1;
+    saplingInventory = 6;
+    incomingWaves.length = 0;
+    particles.length = 0;
+    confirmations.length = 0;
+    timerDisplayEl.textContent = "45s";
+
+    houses.forEach((h) => {
+      h.health = h.maxHealth;
+      h.damageFlash = 0;
+      h.shakeTime = 0;
+    });
+
+    const starterIndices = new Set([0, 2, 6]);
+    plantingZones.forEach((z, idx) => {
+      z.planted = starterIndices.has(idx);
+      z.growth = z.planted ? 1 : 0;
+    });
+
+    resultsModal.classList.add("hidden");
+    updateHud();
+  }
+
+  replayBtn.addEventListener("click", () => {
     window.tropicalAudio.playButtonClick();
-    // Replenish or celebrate completion
+    resetLevel1();
+  });
+
+  nextLevelBtn.addEventListener("click", () => {
+    window.tropicalAudio.playButtonClick();
+    resetLevel1();
     confirmations.push({
       x: width * 0.5,
       y: height * 0.42,
-      text: "Coastline Protected! Wave Defense Ready",
+      text: "Level 1 Replayed — More Levels Coming Soon!",
       alpha: 1,
       vy: -0.45
     });
+  });
+
+  continueBtn.addEventListener("click", () => {
+    window.tropicalAudio.playButtonClick();
+    showResultsScreen();
   });
 
   function findZoneAt(clientX, clientY) {
@@ -702,11 +782,16 @@
               });
             }
 
-            // Floating protection score indicator
+            // Floating protection score indicator + multiplier
+            const points = Math.round(10 * multiplier);
+            score += points;
+            multiplier = Math.min(4, +(multiplier + 0.5).toFixed(1));
+            updateHud();
+
             confirmations.push({
               x: zx,
               y: zy - 44,
-              text: "+10 Protection",
+              text: `+${points} (${multiplier}x)`,
               alpha: 1,
               vy: -0.6
             });
@@ -735,6 +820,8 @@
             nearest.health = Math.max(0, nearest.health - 15);
             nearest.damageFlash = 1;
             nearest.shakeTime = 0.35;
+            multiplier = 1;
+            updateHud();
             window.tropicalAudio.playWaveCollision();
             confirmations.push({
               x: nearest.nx * width,
@@ -805,16 +892,10 @@
     if (isPlaying && !gameEnded) {
       countdownSeconds = Math.max(0, countdownSeconds - 0.016);
       timerDisplayEl.textContent = `${Math.ceil(countdownSeconds)}s`;
-      if (countdownSeconds <= 0) {
+      const allDestroyed = houses.every((h) => h.health <= 0);
+      if (countdownSeconds <= 0 || allDestroyed) {
         gameEnded = true;
-        continueBtn.classList.remove("hidden");
-        confirmations.push({
-          x: width * 0.5,
-          y: height * 0.4,
-          text: "Coastline Saved! Click Continue",
-          alpha: 1,
-          vy: -0.3
-        });
+        showResultsScreen();
       }
     }
 

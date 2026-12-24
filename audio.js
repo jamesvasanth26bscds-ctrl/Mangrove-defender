@@ -228,6 +228,32 @@ class TropicalAudio {
     osc.stop(now + 0.25);
   }
 
+  playVictoryMusic() {
+    if (this.isMuted) return;
+    this.start();
+    if (!this.ctx) return;
+
+    const notes = [523.25, 659.25, 783.99, 1046.5];
+    const now = this.ctx.currentTime;
+
+    notes.forEach((freq, idx) => {
+      const t = now + idx * 0.13;
+      const osc = this.ctx.createOscillator();
+      const gain = this.ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(freq, t);
+
+      gain.gain.setValueAtTime(0.001, t);
+      gain.gain.linearRampToValueAtTime(0.16, t + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.55);
+
+      osc.connect(gain);
+      gain.connect(this.masterGain);
+      osc.start(t);
+      osc.stop(t + 0.58);
+    });
+  }
+
   _startOceanAmbience() {
     const bufferSize = this.ctx.sampleRate * 4;
     const noiseBuffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);

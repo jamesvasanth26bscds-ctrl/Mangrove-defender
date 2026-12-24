@@ -88,6 +88,11 @@
       <span class="hud-label">Time:</span>
       <strong id="timerDisplay">45s</strong>
     </div>
+    <div class="hud-pill">
+      <span class="hud-label">Score:</span>
+      <strong id="scoreDisplay">0</strong>
+      <span id="multiplierDisplay" class="multiplier-badge">1x</span>
+    </div>
     <div id="hudHint" class="hud-hint">Drag a sapling to a glowing zone</div>
     <button id="plantActionBtn" class="btn btn-plant btn-small" type="button">Plant Sapling</button>
     <button id="continueBtn" class="btn btn-primary btn-small hidden" type="button">Continue</button>
@@ -131,6 +136,29 @@
       </div>
       <div class="modal-footer">
         <button id="modalStartBtn" class="btn btn-primary" type="button">Got It, Let's Protect the Coast</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Three-Star Performance Screen -->
+  <div id="resultsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="resultsTitle">
+    <div class="modal-card results-card">
+      <div class="badge">Level 1 Complete</div>
+      <h2 id="resultsTitle" class="results-title">Coastline Protected!</h2>
+
+      <div id="starsContainer" class="stars-row" aria-label="Star Rating">
+        <svg class="star-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        <svg class="star-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+        <svg class="star-svg" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01L12 2z"/></svg>
+      </div>
+
+      <p id="resultsSummary" class="results-summary">
+        Final Score: 0 • Houses Saved: 3/3
+      </p>
+
+      <div class="cta-group">
+        <button id="replayBtn" class="btn btn-secondary" type="button">Replay</button>
+        <button id="nextLevelBtn" class="btn btn-primary" type="button">Next Level</button>
       </div>
     </div>
   </div>
