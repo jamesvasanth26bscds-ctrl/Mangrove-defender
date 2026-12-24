@@ -226,6 +226,24 @@ body {
   border: 1px solid rgba(11, 79, 108, 0.18);
 }
 
+.btn-plant {
+  background: linear-gradient(135deg, #2d6a4f, #40916c);
+  color: #ffffff;
+  border: none;
+  box-shadow: 0 6px 16px rgba(45, 106, 79, 0.3);
+}
+
+.btn-plant:hover {
+  background: linear-gradient(135deg, #23533d, #2d6a4f);
+  box-shadow: 0 8px 20px rgba(45, 106, 79, 0.42);
+}
+
+.btn-plant:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  transform: none;
+}
+
 /* Animated Play Icon */
 .play-icon-wrap {
   display: inline-flex;

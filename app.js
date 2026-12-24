@@ -19,6 +19,7 @@
   const saplingBtn = document.getElementById("saplingBtn");
   const saplingCountEl = document.getElementById("saplingCount");
   const hudHintEl = document.getElementById("hudHint");
+  const plantActionBtn = document.getElementById("plantActionBtn");
   const continueBtn = document.getElementById("continueBtn");
   const dragGhost = document.getElementById("dragGhost");
 
@@ -29,10 +30,11 @@
   let time = 0;
 
   // Sapling inventory & drag state
-  let saplingInventory = 4;
+  let saplingInventory = 6;
   let saplingSelected = true;
   let isDraggingSapling = false;
   let hoveredZone = null;
+  let pointerPos = { x: 0, y: 0, active: false };
 
   // Visual feedback effects
   const particles = [];
@@ -55,15 +57,17 @@
     { x: 0.67, y: 0.19, speed: 0.019, phase: 4.1, scale: 0.78 }
   ];
 
-  // Mangrove planting zones along the shoreline (normalized x, y)
+  // Strategic mangrove planting zones along the shoreline (normalized x, y)
   const plantingZones = [
-    { nx: 0.14, ny: 0.66, planted: true, growth: 1 },
-    { nx: 0.24, ny: 0.69, planted: false, growth: 0 },
-    { nx: 0.35, ny: 0.71, planted: true, growth: 1 },
-    { nx: 0.47, ny: 0.72, planted: false, growth: 0 },
-    { nx: 0.59, ny: 0.71, planted: false, growth: 0 },
-    { nx: 0.71, ny: 0.69, planted: true, growth: 1 },
-    { nx: 0.83, ny: 0.67, planted: false, growth: 0 }
+    { nx: 0.10, ny: 0.65, planted: true, growth: 1 },
+    { nx: 0.20, ny: 0.68, planted: false, growth: 0 },
+    { nx: 0.30, ny: 0.70, planted: true, growth: 1 },
+    { nx: 0.40, ny: 0.71, planted: false, growth: 0 },
+    { nx: 0.50, ny: 0.72, planted: false, growth: 0 },
+    { nx: 0.60, ny: 0.71, planted: false, growth: 0 },
+    { nx: 0.70, ny: 0.69, planted: true, growth: 1 },
+    { nx: 0.80, ny: 0.67, planted: false, growth: 0 },
+    { nx: 0.90, ny: 0.65, planted: false, growth: 0 }
   ];
 
   function resize() {
@@ -85,6 +89,7 @@
     saplingCountEl.textContent = saplingInventory;
     saplingBtn.classList.toggle("empty", saplingInventory <= 0);
     saplingBtn.classList.toggle("selected", saplingSelected && saplingInventory > 0);
+    plantActionBtn.disabled = saplingInventory <= 0;
 
     if (saplingInventory <= 0) {
       hudHintEl.textContent = "Coastline fortified! Click Continue.";
@@ -220,11 +225,22 @@
     return true;
   }
 
+  // Interactive Plant Sapling button
+  plantActionBtn.addEventListener("click", () => {
+    if (!isPlaying || saplingInventory <= 0) return;
+    ensureAudioStarted();
+    window.tropicalAudio.playSelectSound();
+    const target = hoveredZone || plantingZones.find((z) => !z.planted);
+    if (target) {
+      plantInZone(target);
+    }
+  });
+
   // Sapling drag-and-drop
   saplingBtn.addEventListener("pointerdown", (e) => {
     if (!isPlaying || saplingInventory <= 0) return;
     ensureAudioStarted();
-    window.tropicalAudio.playButtonClick();
+    window.tropicalAudio.playSelectSound();
     saplingSelected = true;
     isDraggingSapling = true;
     dragGhost.style.left = `${e.clientX}px`;
@@ -234,10 +250,18 @@
   });
 
   window.addEventListener("pointermove", (e) => {
+    if (!isPlaying) return;
+    const rect = canvas.getBoundingClientRect();
+    pointerPos = {
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+      active: true
+    };
+    hoveredZone = findZoneAt(e.clientX, e.clientY);
+
     if (!isDraggingSapling) return;
     dragGhost.style.left = `${e.clientX}px`;
     dragGhost.style.top = `${e.clientY}px`;
-    hoveredZone = findZoneAt(e.clientX, e.clientY);
   });
 
   window.addEventListener("pointerup", (e) => {
@@ -501,16 +525,31 @@
         ctx.ellipse(0, 0, 22, 10, 0, 0, Math.PI * 2);
         const isHovered = hoveredZone === zone;
         ctx.fillStyle = isHovered
-          ? "rgba(46, 196, 182, 0.55)"
+          ? "rgba(46, 204, 113, 0.45)"
           : "rgba(46, 196, 182, 0.25)";
         ctx.fill();
-        ctx.strokeStyle = isHovered ? "#ffffff" : "rgba(255, 255, 255, 0.85)";
+        ctx.strokeStyle = isHovered ? "#2ecc71" : "rgba(255, 255, 255, 0.85)";
         ctx.lineWidth = isHovered ? 3 : 2;
         ctx.setLineDash([4, 4]);
         ctx.stroke();
 
         ctx.restore();
       }
+    }
+
+    // Green / Red placement indicator under pointer when moving/dragging a sapling
+    if (isPlaying && saplingInventory > 0 && (isDraggingSapling || (saplingSelected && pointerPos.active))) {
+      const isValid = hoveredZone !== null;
+      ctx.save();
+      ctx.translate(pointerPos.x, pointerPos.y);
+      ctx.beginPath();
+      ctx.arc(0, 0, 20, 0, Math.PI * 2);
+      ctx.fillStyle = isValid ? "rgba(46, 204, 113, 0.25)" : "rgba(230, 57, 70, 0.22)";
+      ctx.fill();
+      ctx.strokeStyle = isValid ? "#2ecc71" : "#e63946";
+      ctx.lineWidth = 2.5;
+      ctx.stroke();
+      ctx.restore();
     }
   }
 
