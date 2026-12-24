@@ -37,6 +37,8 @@
   // Visual feedback effects
   const particles = [];
   const confirmations = [];
+  const incomingWaves = [];
+  let waveSpawnTimer = 0;
 
   // Scene entities
   const clouds = [
@@ -558,6 +560,105 @@
     }
   }
 
+  function spawnWave() {
+    const nx = 0.12 + Math.random() * 0.76;
+    const baseSpeed = 0.045 + Math.random() * 0.025;
+    incomingWaves.push({
+      nx,
+      ny: 0.5,
+      speed: baseSpeed,
+      baseSpeed,
+      width: 58 + Math.random() * 34,
+      slowed: false,
+      alpha: 0.85
+    });
+  }
+
+  function updateAndDrawWaves() {
+    waveSpawnTimer += 0.016;
+    if (waveSpawnTimer >= 2.2) {
+      waveSpawnTimer = 0;
+      if (incomingWaves.length < 5) {
+        spawnWave();
+      }
+    }
+
+    for (let i = incomingWaves.length - 1; i >= 0; i--) {
+      const w = incomingWaves[i];
+      w.ny += w.speed * 0.016;
+
+      const wx = w.nx * width;
+      const wy = w.ny * height;
+
+      // Check collision with planted mangrove barriers
+      if (!w.slowed) {
+        for (const zone of plantingZones) {
+          if (!zone.planted || zone.growth < 0.6) continue;
+          const zx = zone.nx * width;
+          const zy = zone.ny * height;
+          if (Math.abs(wx - zx) < w.width * 0.65 && Math.abs(wy - zy) < 16) {
+            w.slowed = true;
+            w.speed = w.baseSpeed * 0.25;
+            window.tropicalAudio.playWaterSplash();
+
+            // Water splash particles
+            for (let p = 0; p < 8; p++) {
+              const angle = -Math.PI + Math.random() * Math.PI;
+              const spd = 0.9 + Math.random() * 1.8;
+              particles.push({
+                x: wx,
+                y: wy,
+                vx: Math.cos(angle) * spd,
+                vy: Math.sin(angle) * spd - 0.5,
+                radius: 2 + Math.random() * 2,
+                color: "#e0fbfc",
+                life: 0.9
+              });
+            }
+
+            // Floating protection score indicator
+            confirmations.push({
+              x: zx,
+              y: zy - 44,
+              text: "+10 Protection",
+              alpha: 1,
+              vy: -0.6
+            });
+            break;
+          }
+        }
+      }
+
+      if (w.slowed) {
+        w.alpha -= 0.012;
+      }
+
+      if (w.alpha <= 0 || w.ny > 0.74) {
+        incomingWaves.splice(i, 1);
+        continue;
+      }
+
+      // Draw animated incoming wave crest
+      ctx.save();
+      ctx.globalAlpha = w.alpha;
+      ctx.strokeStyle = w.slowed ? "#a8dadc" : "#ffffff";
+      ctx.lineWidth = w.slowed ? 2.5 : 4;
+      ctx.lineCap = "round";
+
+      ctx.beginPath();
+      const halfW = w.width / 2;
+      for (let dx = -halfW; dx <= halfW; dx += 8) {
+        const curve = Math.sin((dx / halfW) * Math.PI) * (w.slowed ? 3 : 6);
+        const px = wx + dx;
+        const py = wy - curve;
+        if (dx === -halfW) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.restore();
+    }
+  }
+
   function animate() {
     time += 0.016;
     ctx.clearRect(0, 0, width, height);
@@ -591,6 +692,7 @@
 
     // Mangrove planting zones
     drawPlantingZones();
+    updateAndDrawWaves();
     drawEffects();
 
     requestAnimationFrame(animate);
