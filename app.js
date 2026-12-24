@@ -16,6 +16,7 @@
   const soundLabel = document.getElementById("soundLabel");
   const mangroveCountEl = document.getElementById("mangroveCount");
   const protectionPctEl = document.getElementById("protectionPct");
+  const timerDisplayEl = document.getElementById("timerDisplay");
   const saplingBtn = document.getElementById("saplingBtn");
   const saplingCountEl = document.getElementById("saplingCount");
   const hudHintEl = document.getElementById("hudHint");
@@ -41,6 +42,15 @@
   const confirmations = [];
   const incomingWaves = [];
   let waveSpawnTimer = 0;
+  let countdownSeconds = 45;
+  let gameEnded = false;
+
+  // Three coastal houses with individual health
+  const houses = [
+    { nx: 0.20, ny: 0.83, scale: 1.0, roofColor: "#e07a5f", health: 100, maxHealth: 100, damageFlash: 0, shakeTime: 0 },
+    { nx: 0.52, ny: 0.86, scale: 1.12, roofColor: "#d97757", health: 100, maxHealth: 100, damageFlash: 0, shakeTime: 0 },
+    { nx: 0.82, ny: 0.82, scale: 0.95, roofColor: "#e76f51", health: 100, maxHealth: 100, damageFlash: 0, shakeTime: 0 }
+  ];
 
   // Scene entities
   const clouds = [
@@ -404,10 +414,18 @@
     ctx.stroke();
   }
 
-  function drawHouse(x, y, scale, roofColor) {
+  function drawHouse(house) {
+    const x = house.nx * width;
+    const y = house.ny * height;
+    const shakeX = house.shakeTime > 0 ? Math.sin(time * 55) * 4 : 0;
+    const shakeY = house.shakeTime > 0 ? Math.cos(time * 45) * 2 : 0;
+
+    if (house.damageFlash > 0) house.damageFlash = Math.max(0, house.damageFlash - 0.04);
+    if (house.shakeTime > 0) house.shakeTime = Math.max(0, house.shakeTime - 0.016);
+
     ctx.save();
-    ctx.translate(x, y);
-    ctx.scale(scale, scale);
+    ctx.translate(x + shakeX, y + shakeY);
+    ctx.scale(house.scale, house.scale);
 
     // Stilts
     ctx.strokeStyle = "#6d4c3d";
@@ -420,7 +438,7 @@
     ctx.stroke();
 
     // Walls
-    ctx.fillStyle = "#fff8eb";
+    ctx.fillStyle = house.damageFlash > 0 ? "#ffccd5" : "#fff8eb";
     ctx.fillRect(-26, -14, 52, 32);
 
     // Door & window
@@ -431,13 +449,42 @@
     ctx.fillRect(10, -6, 10, 10);
 
     // Thatched / terracotta roof
-    ctx.fillStyle = roofColor;
+    ctx.fillStyle = house.roofColor;
     ctx.beginPath();
     ctx.moveTo(-34, -12);
     ctx.lineTo(0, -38);
     ctx.lineTo(34, -12);
     ctx.closePath();
     ctx.fill();
+
+    // Individual Health Bar above house
+    const barW = 54;
+    const barH = 7;
+    const pct = Math.max(0, house.health / house.maxHealth);
+    ctx.fillStyle = "rgba(14, 42, 56, 0.72)";
+    ctx.fillRect(-barW / 2 - 1, -54, barW + 2, barH + 2);
+    ctx.fillStyle = pct > 0.6 ? "#2ecc71" : pct > 0.3 ? "#f4a261" : "#e63946";
+    ctx.fillRect(-barW / 2, -53, barW * pct, barH);
+
+    // Warning icon when damaged (< 70% health or actively hit)
+    if (pct < 0.7 || house.damageFlash > 0) {
+      const pulse = 1 + Math.sin(time * 8) * 0.15;
+      ctx.save();
+      ctx.translate(0, -70);
+      ctx.scale(pulse, pulse);
+      ctx.fillStyle = "#e63946";
+      ctx.beginPath();
+      ctx.moveTo(0, -10);
+      ctx.lineTo(10, 8);
+      ctx.lineTo(-10, 8);
+      ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "bold 11px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("!", 0, 5);
+      ctx.restore();
+    }
 
     ctx.restore();
   }
@@ -673,6 +720,31 @@
       }
 
       if (w.alpha <= 0 || w.ny > 0.74) {
+        if (!w.slowed && w.ny > 0.74 && isPlaying && !gameEnded) {
+          // Find nearest house and apply wave collision damage
+          let nearest = houses[0];
+          let minDist = Infinity;
+          for (const h of houses) {
+            const d = Math.abs(h.nx - w.nx);
+            if (d < minDist) {
+              minDist = d;
+              nearest = h;
+            }
+          }
+          if (nearest && nearest.health > 0) {
+            nearest.health = Math.max(0, nearest.health - 15);
+            nearest.damageFlash = 1;
+            nearest.shakeTime = 0.35;
+            window.tropicalAudio.playWaveCollision();
+            confirmations.push({
+              x: nearest.nx * width,
+              y: nearest.ny * height - 60,
+              text: "-15 HP",
+              alpha: 1,
+              vy: -0.6
+            });
+          }
+        }
         incomingWaves.splice(i, 1);
         continue;
       }
@@ -723,11 +795,28 @@
 
     // Coastal village houses & palms
     drawPalmTree(width * 0.1, height * 0.84, 1.05);
-    drawHouse(width * 0.2, height * 0.83, 1.0, "#e07a5f");
-    drawHouse(width * 0.52, height * 0.86, 1.12, "#d97757");
+    drawHouse(houses[0]);
+    drawHouse(houses[1]);
     drawPalmTree(width * 0.65, height * 0.88, 0.95);
-    drawHouse(width * 0.82, height * 0.82, 0.95, "#e76f51");
+    drawHouse(houses[2]);
     drawPalmTree(width * 0.91, height * 0.85, 1.1);
+
+    // Countdown timer update
+    if (isPlaying && !gameEnded) {
+      countdownSeconds = Math.max(0, countdownSeconds - 0.016);
+      timerDisplayEl.textContent = `${Math.ceil(countdownSeconds)}s`;
+      if (countdownSeconds <= 0) {
+        gameEnded = true;
+        continueBtn.classList.remove("hidden");
+        confirmations.push({
+          x: width * 0.5,
+          y: height * 0.4,
+          text: "Coastline Saved! Click Continue",
+          alpha: 1,
+          vy: -0.3
+        });
+      }
+    }
 
     // Mangrove planting zones
     drawPlantingZones();
