@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Mangrove Defender — Protect the Coastline</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="sceneCanvas" aria-label="2D Tropical Coastal Environment"></canvas>
+
+  <!-- Top Controls -->
+  <header class="top-bar">
+    <div class="brand-pill">
+      <span class="brand-dot"></span>
+      <span>Mangrove Defender</span>
+    </div>
+
+    <div class="top-actions">
+      <button id="soundToggle" class="icon-btn" type="button" aria-label="Toggle Sound" aria-pressed="true" title="Toggle Sound">
+        <svg id="soundIconOn" class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+        <svg id="soundIconOff" class="icon-svg hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <line x1="23" y1="9" x2="17" y2="15"></line>
+          <line x1="17" y1="9" x2="23" y2="15"></line>
+        </svg>
+        <span id="soundLabel" class="sound-label">Sound On</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Title / Start Overlay -->
+  <main id="menuOverlay" class="menu-overlay">
+    <section class="hero-card" role="region" aria-label="Game Introduction">
+      <div class="badge">Coastal Conservation</div>
+      <h1 class="hero-title">Mangrove Defender</h1>
+      <p class="hero-objective">
+        Protect the tropical coastline, sandy beaches, and seaside village from rising tides and storm surges by planting thriving mangrove forests along the shore.
+      </p>
+
+      <div class="cta-group">
+        <button id="startBtn" class="btn btn-primary" type="button">
+          <span class="play-icon-wrap" aria-hidden="true">
+            <svg class="play-icon" viewBox="0 0 24 24" fill="currentColor">
+              <path d="M8 5.14v14l11-7-11-7z" />
+            </svg>
+          </span>
+          <span>Start</span>
+        </button>
+
+        <button id="howToPlayBtn" class="btn btn-secondary" type="button">
+          How to Play
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <!-- Active HUD (shown after clicking Start) -->
+  <aside id="gameHud" class="game-hud hidden" aria-label="Coastal Status">
+    <div class="hud-pill">
+      <span class="hud-label">Mangroves Planted:</span>
+      <strong id="mangroveCount">0</strong>
+    </div>
+    <div class="hud-pill">
+      <span class="hud-label">Coastline Protection:</span>
+      <strong id="protectionPct">0%</strong>
+    </div>
+    <div class="hud-hint">Click any glowing planting zone along the shore to plant a mangrove</div>
+    <button id="backToMenuBtn" class="btn btn-small" type="button">Menu</button>
+  </aside>
+
+  <!-- How to Play Modal -->
+  <div id="howToPlayModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="modalTitle">How to Play</h2>
+        <button id="closeModalBtn" class="close-btn" type="button" aria-label="Close How to Play">&times;</button>
+      </div>
+      <div class="modal-body">
+        <ul class="instructions-list">
+          <li>
+            <strong>Objective:</strong> Shield the coastal houses and sandy beaches from ocean waves by building a living barrier of mangroves.
+          </li>
+          <li>
+            <strong>Planting Zones:</strong> Look for the glowing intertidal zones along the shoreline. Click a zone to plant a mangrove sapling.
+          </li>
+          <li>
+            <strong>Coastal Defense:</strong> Each mangrove strengthens the shoreline, calms incoming waves, and boosts your Coastline Protection score.
+          </li>
+          <li>
+            <strong>Audio:</strong> Toggle the peaceful tropical music and ocean ambience anytime using the sound button in the top-right corner.
+          </li>
+        </ul>
+      </div>
+      <div class="modal-footer">
+        <button id="modalStartBtn" class="btn btn-primary" type="button">Got It, Let's Protect the Coast</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="audio.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
