@@ -306,6 +306,84 @@ body {
   padding: 0 6px;
 }
 
+/* Sapling Inventory Tray */
+.sapling-tray {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sapling-slot {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px 6px 8px;
+  border-radius: 999px;
+  border: 2px solid rgba(45, 106, 79, 0.35);
+  background: rgba(255, 255, 255, 0.92);
+  color: var(--text-dark);
+  font-weight: 700;
+  font-size: 0.86rem;
+  cursor: grab;
+  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
+  touch-action: none;
+}
+
+.sapling-slot:hover {
+  transform: translateY(-2px);
+  border-color: var(--leaf-green);
+  box-shadow: 0 6px 14px rgba(45, 106, 79, 0.22);
+}
+
+.sapling-slot.selected {
+  border-color: var(--leaf-green);
+  box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.2);
+}
+
+.sapling-slot.empty {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.sapling-svg {
+  width: 26px;
+  height: 26px;
+  flex-shrink: 0;
+}
+
+.sapling-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--leaf-green);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 800;
+}
+
+/* Floating Drag Ghost */
+.drag-ghost {
+  position: fixed;
+  width: 48px;
+  height: 48px;
+  margin-left: -24px;
+  margin-top: -24px;
+  pointer-events: none;
+  z-index: 50;
+  filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.25));
+  transform: scale(1.15);
+}
+
+.drag-ghost .sapling-svg {
+  width: 100%;
+  height: 100%;
+}
+
 /* Modal */
 .modal-backdrop {
   position: fixed;

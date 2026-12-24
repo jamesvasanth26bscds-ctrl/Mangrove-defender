@@ -61,17 +61,45 @@
 
   <!-- Active HUD (shown after clicking Start) -->
   <aside id="gameHud" class="game-hud hidden" aria-label="Coastal Status">
+    <div class="sapling-tray" role="group" aria-label="Mangrove Sapling Inventory">
+      <button id="saplingBtn" class="sapling-slot selected" type="button" title="Drag a mangrove sapling to a glowing shore zone">
+        <svg class="sapling-svg" viewBox="0 0 36 36" fill="none" aria-hidden="true">
+          <path d="M18 30V15" stroke="#5c3d2e" stroke-width="3" stroke-linecap="round"/>
+          <path d="M18 26C14 27 11 29 10 32" stroke="#5c3d2e" stroke-width="2" stroke-linecap="round"/>
+          <path d="M18 26C22 27 25 29 26 32" stroke="#5c3d2e" stroke-width="2" stroke-linecap="round"/>
+          <ellipse cx="13" cy="14" rx="6" ry="3.5" transform="rotate(-25 13 14)" fill="#2d6a4f"/>
+          <ellipse cx="23" cy="14" rx="6" ry="3.5" transform="rotate(25 23 14)" fill="#2d6a4f"/>
+          <ellipse cx="18" cy="9" rx="4.5" ry="6" fill="#40916c"/>
+        </svg>
+        <span class="sapling-label">Sapling</span>
+        <span id="saplingCount" class="sapling-badge">4</span>
+      </button>
+    </div>
+
     <div class="hud-pill">
-      <span class="hud-label">Mangroves Planted:</span>
-      <strong id="mangroveCount">0</strong>
+      <span class="hud-label">Mangroves:</span>
+      <strong id="mangroveCount">3</strong>
     </div>
     <div class="hud-pill">
-      <span class="hud-label">Coastline Protection:</span>
-      <strong id="protectionPct">0%</strong>
+      <span class="hud-label">Protection:</span>
+      <strong id="protectionPct">43%</strong>
     </div>
-    <div class="hud-hint">Click any glowing planting zone along the shore to plant a mangrove</div>
+    <div id="hudHint" class="hud-hint">Drag a sapling to a glowing zone</div>
+    <button id="continueBtn" class="btn btn-primary btn-small hidden" type="button">Continue</button>
     <button id="backToMenuBtn" class="btn btn-small" type="button">Menu</button>
   </aside>
+
+  <!-- Floating Dragged Sapling Ghost -->
+  <div id="dragGhost" class="drag-ghost hidden" aria-hidden="true">
+    <svg class="sapling-svg" viewBox="0 0 36 36" fill="none">
+      <path d="M18 30V15" stroke="#5c3d2e" stroke-width="3" stroke-linecap="round"/>
+      <path d="M18 26C14 27 11 29 10 32" stroke="#5c3d2e" stroke-width="2" stroke-linecap="round"/>
+      <path d="M18 26C22 27 25 29 26 32" stroke="#5c3d2e" stroke-width="2" stroke-linecap="round"/>
+      <ellipse cx="13" cy="14" rx="6" ry="3.5" transform="rotate(-25 13 14)" fill="#2d6a4f"/>
+      <ellipse cx="23" cy="14" rx="6" ry="3.5" transform="rotate(25 23 14)" fill="#2d6a4f"/>
+      <ellipse cx="18" cy="9" rx="4.5" ry="6" fill="#40916c"/>
+    </svg>
+  </div>
 
   <!-- How to Play Modal -->
   <div id="howToPlayModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">

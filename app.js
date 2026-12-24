@@ -16,12 +16,27 @@
   const soundLabel = document.getElementById("soundLabel");
   const mangroveCountEl = document.getElementById("mangroveCount");
   const protectionPctEl = document.getElementById("protectionPct");
+  const saplingBtn = document.getElementById("saplingBtn");
+  const saplingCountEl = document.getElementById("saplingCount");
+  const hudHintEl = document.getElementById("hudHint");
+  const continueBtn = document.getElementById("continueBtn");
+  const dragGhost = document.getElementById("dragGhost");
 
   let width = window.innerWidth;
   let height = window.innerHeight;
   let dpr = Math.min(window.devicePixelRatio || 1, 2);
   let isPlaying = false;
   let time = 0;
+
+  // Sapling inventory & drag state
+  let saplingInventory = 4;
+  let saplingSelected = true;
+  let isDraggingSapling = false;
+  let hoveredZone = null;
+
+  // Visual feedback effects
+  const particles = [];
+  const confirmations = [];
 
   // Scene entities
   const clouds = [
@@ -65,6 +80,17 @@
     const pct = Math.round((planted / plantingZones.length) * 100);
     mangroveCountEl.textContent = planted;
     protectionPctEl.textContent = `${pct}%`;
+    saplingCountEl.textContent = saplingInventory;
+    saplingBtn.classList.toggle("empty", saplingInventory <= 0);
+    saplingBtn.classList.toggle("selected", saplingSelected && saplingInventory > 0);
+
+    if (saplingInventory <= 0) {
+      hudHintEl.textContent = "Coastline fortified! Click Continue.";
+      continueBtn.classList.remove("hidden");
+    } else {
+      hudHintEl.textContent = "Drag a sapling to a glowing zone";
+      continueBtn.classList.add("hidden");
+    }
   }
 
   // Audio bootstrap on first interaction
@@ -79,6 +105,7 @@
   soundToggle.addEventListener("click", () => {
     ensureAudioStarted();
     const muted = window.tropicalAudio.toggleMute();
+    if (!muted) window.tropicalAudio.playButtonClick();
     soundToggle.setAttribute("aria-pressed", String(!muted));
     soundIconOn.classList.toggle("hidden", muted);
     soundIconOff.classList.toggle("hidden", !muted);
@@ -87,6 +114,7 @@
 
   startBtn.addEventListener("click", () => {
     ensureAudioStarted();
+    window.tropicalAudio.playButtonClick();
     isPlaying = true;
     menuOverlay.classList.add("hidden");
     gameHud.classList.remove("hidden");
@@ -94,6 +122,7 @@
   });
 
   backToMenuBtn.addEventListener("click", () => {
+    window.tropicalAudio.playButtonClick();
     isPlaying = false;
     gameHud.classList.add("hidden");
     menuOverlay.classList.remove("hidden");
@@ -102,14 +131,17 @@
 
   howToPlayBtn.addEventListener("click", () => {
     ensureAudioStarted();
+    window.tropicalAudio.playButtonClick();
     howToPlayModal.classList.remove("hidden");
   });
 
   closeModalBtn.addEventListener("click", () => {
+    window.tropicalAudio.playButtonClick();
     howToPlayModal.classList.add("hidden");
   });
 
   modalStartBtn.addEventListener("click", () => {
+    window.tropicalAudio.playButtonClick();
     howToPlayModal.classList.add("hidden");
   });
 
@@ -119,24 +151,109 @@
     }
   });
 
-  canvas.addEventListener("click", (e) => {
-    if (!isPlaying) return;
-    const rect = canvas.getBoundingClientRect();
-    const mx = e.clientX - rect.left;
-    const my = e.clientY - rect.top;
+  continueBtn.addEventListener("click", () => {
+    window.tropicalAudio.playButtonClick();
+    // Replenish or celebrate completion
+    confirmations.push({
+      x: width * 0.5,
+      y: height * 0.42,
+      text: "Coastline Protected! Wave Defense Ready",
+      alpha: 1,
+      vy: -0.45
+    });
+  });
 
+  function findZoneAt(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const mx = clientX - rect.left;
+    const my = clientY - rect.top;
     for (const zone of plantingZones) {
       if (zone.planted) continue;
       const zx = zone.nx * width;
       const zy = zone.ny * height;
-      const dist = Math.hypot(mx - zx, my - zy);
-      if (dist <= 38) {
-        zone.planted = true;
-        zone.growth = 0.05;
-        window.tropicalAudio.playPlantSound();
-        updateHud();
-        break;
+      if (Math.hypot(mx - zx, my - zy) <= 42) {
+        return zone;
       }
+    }
+    return null;
+  }
+
+  function plantInZone(zone) {
+    if (!zone || zone.planted || saplingInventory <= 0) return false;
+    zone.planted = true;
+    zone.growth = 0.05;
+    saplingInventory--;
+
+    window.tropicalAudio.playSoilDig();
+    window.tropicalAudio.playPlantSound();
+
+    const zx = zone.nx * width;
+    const zy = zone.ny * height;
+
+    // Soil & water splash particles
+    for (let i = 0; i < 14; i++) {
+      const angle = -Math.PI + Math.random() * Math.PI;
+      const speed = 1.2 + Math.random() * 2.6;
+      particles.push({
+        x: zx,
+        y: zy,
+        vx: Math.cos(angle) * speed,
+        vy: Math.sin(angle) * speed - 0.8,
+        radius: 2.5 + Math.random() * 2.5,
+        color: i % 2 === 0 ? "#8d5b4c" : "#2ec4b6",
+        life: 1
+      });
+    }
+
+    // Visual confirmation text
+    confirmations.push({
+      x: zx,
+      y: zy - 34,
+      text: "+1 Mangrove Planted!",
+      alpha: 1,
+      vy: -0.7
+    });
+
+    updateHud();
+    return true;
+  }
+
+  // Sapling drag-and-drop
+  saplingBtn.addEventListener("pointerdown", (e) => {
+    if (!isPlaying || saplingInventory <= 0) return;
+    ensureAudioStarted();
+    window.tropicalAudio.playButtonClick();
+    saplingSelected = true;
+    isDraggingSapling = true;
+    dragGhost.style.left = `${e.clientX}px`;
+    dragGhost.style.top = `${e.clientY}px`;
+    dragGhost.classList.remove("hidden");
+    updateHud();
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    if (!isDraggingSapling) return;
+    dragGhost.style.left = `${e.clientX}px`;
+    dragGhost.style.top = `${e.clientY}px`;
+    hoveredZone = findZoneAt(e.clientX, e.clientY);
+  });
+
+  window.addEventListener("pointerup", (e) => {
+    if (!isDraggingSapling) return;
+    isDraggingSapling = false;
+    dragGhost.classList.add("hidden");
+    const targetZone = findZoneAt(e.clientX, e.clientY);
+    hoveredZone = null;
+    if (targetZone) {
+      plantInZone(targetZone);
+    }
+  });
+
+  canvas.addEventListener("click", (e) => {
+    if (!isPlaying || !saplingSelected || saplingInventory <= 0) return;
+    const zone = findZoneAt(e.clientX, e.clientY);
+    if (zone) {
+      plantInZone(zone);
     }
   });
 
@@ -380,15 +497,64 @@
 
         ctx.beginPath();
         ctx.ellipse(0, 0, 22, 10, 0, 0, Math.PI * 2);
-        ctx.fillStyle = "rgba(46, 196, 182, 0.25)";
+        const isHovered = hoveredZone === zone;
+        ctx.fillStyle = isHovered
+          ? "rgba(46, 196, 182, 0.55)"
+          : "rgba(46, 196, 182, 0.25)";
         ctx.fill();
-        ctx.strokeStyle = "rgba(255, 255, 255, 0.85)";
-        ctx.lineWidth = 2;
+        ctx.strokeStyle = isHovered ? "#ffffff" : "rgba(255, 255, 255, 0.85)";
+        ctx.lineWidth = isHovered ? 3 : 2;
         ctx.setLineDash([4, 4]);
         ctx.stroke();
 
         ctx.restore();
       }
+    }
+  }
+
+  function drawEffects() {
+    // Soil & water particles
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      p.vy += 0.12;
+      p.life -= 0.03;
+
+      if (p.life <= 0) {
+        particles.splice(i, 1);
+        continue;
+      }
+
+      ctx.save();
+      ctx.globalAlpha = p.life;
+      ctx.fillStyle = p.color;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // Floating confirmation text
+    for (let i = confirmations.length - 1; i >= 0; i--) {
+      const c = confirmations[i];
+      c.y += c.vy;
+      c.alpha -= 0.015;
+
+      if (c.alpha <= 0) {
+        confirmations.splice(i, 1);
+        continue;
+      }
+
+      ctx.save();
+      ctx.globalAlpha = c.alpha;
+      ctx.font = "700 15px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#0e2a38";
+      ctx.fillText(c.text, c.x + 1, c.y + 1);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(c.text, c.x, c.y);
+      ctx.restore();
     }
   }
 
@@ -425,6 +591,7 @@
 
     // Mangrove planting zones
     drawPlantingZones();
+    drawEffects();
 
     requestAnimationFrame(animate);
   }
